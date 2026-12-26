@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopEasy</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 36rem; margin: 2rem auto; padding: 0 1rem; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid #8886; }
+  button { padding: .3rem .9rem; }
+</style>
+</head>
+<body>
+<h1>ShopEasy</h1>
+<h2>Products</h2>
+<ul id="products"></ul>
+<h2>Recent orders</h2>
+<ul id="orders"></ul>
+<script>
+function row(text, side) {
+  const li = document.createElement('li');
+  li.append(text, side);
+  return li;
+}
+async function get(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(url);
+  return res.json();
+}
+async function loadProducts() {
+  const list = await get('/api/products');
+  products.replaceChildren(...list.map(p => {
+    const b = document.createElement('button');
+    b.textContent = 'Buy for ₹' + p.price;
+    b.onclick = async () => {
+      await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId: p.id })
+      });
+      loadOrders();
+    };
+    return row(p.name, b);
+  }));
+}
+async function loadOrders() {
+  const list = await get('/api/orders');
+  orders.replaceChildren(...list.map(o => row(`#${o.id} ${o.name}`, o.status)));
+}
+loadProducts();
+loadOrders();
+setInterval(loadOrders, 2000);
+</script>
+</body>
+</html>
