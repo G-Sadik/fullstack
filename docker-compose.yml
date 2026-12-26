@@ -7,20 +7,27 @@ x-db-env: &db-env
 services:
   frontend:
     build: ./frontend
-    ports: ["8080:80"]
+    image: sadik18/shop-frontend:v1
+    ports: ["8081:80"]
     depends_on: [api]
+    restart: unless-stopped
+
   api:
     build: ./api
+    image: sadik18/shop-api:v1
     environment: *db-env
     depends_on: &deps
       db: { condition: service_healthy }
       redis: { condition: service_started }
     restart: unless-stopped
+
   worker:
     build: ./worker
+    image: sadik18/shop-worker:v1
     environment: *db-env
     depends_on: *deps
     restart: unless-stopped
+
   db:
     image: postgres:17-alpine
     environment:
@@ -34,8 +41,11 @@ services:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U shop -d shop"]
       interval: 5s
       retries: 10
+    restart: unless-stopped
+
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
 
 volumes:
   dbdata:
